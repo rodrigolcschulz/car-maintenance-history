@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DraftStatus {
+  PENDING_REVIEW
+  CONFIRMED
+  REJECTED
+}
+
+enum InputKind {
+  TEXT
+  AUDIO
+  IMAGE
+  DOCUMENT
+  ARTIFACT
+}
+
+model Vehicle {
+  id           String              @id @default(cuid())
+  model        String
+  year         Int?
+  licensePlate String?             @unique
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  drafts       MaintenanceDraft[]
+  records      MaintenanceRecord[]
+}
+
+model MaintenanceDraft {
+  id               String      @id @default(cuid())
+  runId            String      @unique
+  traceId          String
+  contractVersion  String
+  status           DraftStatus @default(PENDING_REVIEW)
+  inputKind        InputKind
+  inputText        String?     @db.Text
+  inputArtifactId  String?
+  result           Json
+  vehicleId        String?
+  vehicle          Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model MaintenanceRecord {
+  id              String   @id @default(cuid())
+  vehicleId       String
+  vehicle         Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  maintenanceDate  DateTime?
+  services         Json
+  totalAmount      Decimal? @db.Decimal(12, 2)
+  currency         String?
+  sourceRunId      String   @unique
+  sourceArtifactId String?
+  createdAt        DateTime @default(now())
+
+  @@index([vehicleId, maintenanceDate])
+}
